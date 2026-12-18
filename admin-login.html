@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmileCare Admin Login</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #eaf3f1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .login-box {
+            background: white;
+            padding: 35px;
+            border-radius: 15px;
+            width: 320px;
+            box-shadow: 0 5px 20px #0002;
+        }
+
+        h2 {
+            color: #126b62;
+            text-align: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #126b62;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="login-box">
+    <h2>SmileCare Admin</h2>
+    <p>Login to your dashboard</p>
+
+    <form id="loginForm">
+        <input type="email" id="email"
+            placeholder="Admin Email" required>
+
+        <input type="password" id="password"
+            placeholder="Password" required>
+
+        <button type="submit" id="loginButton">Login</button>
+    </form>
+
+    <p id="message"></p>
+</div>
+
+<script>
+    const API_URL =
+        (location.hostname === "localhost" ||
+         location.hostname === "127.0.0.1")
+        ? "http://localhost:5000"
+        : "https://smilecare-dental-clinic-production.up.railway.app";
+
+    document.getElementById("loginForm")
+    .addEventListener("submit", async function(e) {
+
+        e.preventDefault();
+
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const message = document.getElementById("message");
+        const button = document.getElementById("loginButton");
+
+        message.textContent = "Logging in...";
+        button.disabled = true;
+
+        try {
+            const response = await fetch(
+                API_URL + "/admin-login",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ email, password })
+                }
+            );
+
+            const text = await response.text();
+
+            let data = {};
+
+            try {
+                data = JSON.parse(text);
+            } catch {
+                data = { message: text };
+            }
+
+            if (!response.ok) {
+                throw new Error(data.message || "Login failed. Please try again.");
+            }
+
+            sessionStorage.setItem("adminToken", data.token);
+
+            window.location.href = "admin.html";
+
+        } catch (error) {
+            message.textContent = "Login Error: " + error.message;
+        } finally {
+            button.disabled = false;
+        }
+    });
+</script>
+
+</body>
+</html>

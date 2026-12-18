@@ -1,0 +1,610 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmileCare Admin Dashboard</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f6f8;color:#263238}
+header{background:#126b62;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h2{margin:0}
+button{cursor:pointer;border:0;border-radius:6px;color:white;font-weight:bold;padding:10px 14px}
+.logout-btn,.danger-btn,.reject-btn{background:#d9534f}
+.container{width:92%;max-width:1250px;margin:25px auto}
+.section,.stat-card{background:white;padding:22px;margin-bottom:22px;border-radius:12px;box-shadow:0 3px 12px #0000000c}
+.section h3{color:#126b62;margin-top:0;border-bottom:1px solid #e5eeee;padding-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px;margin-bottom:22px}
+.stat-card{border-left:4px solid #126b62;margin:0}
+.stat-card h4{margin:0 0 10px;color:#657579}
+.stat-card p{font-size:27px;font-weight:bold;margin:0;color:#126b62}
+input,select{width:100%;padding:12px;border:1px solid #ccd8d8;border-radius:6px;margin:7px 0 15px;font-size:14px}
+label{font-weight:bold;font-size:14px}
+.primary-btn{background:#126b62;padding:12px 18px}
+.primary-btn:hover{background:#0c514a}
+.secondary-btn{background:#647b80}
+.approve-btn{background:#198754}
+.edit-btn{background:#2878a8}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{padding:12px;border-bottom:1px solid #e8eeee;text-align:left;font-size:14px}
+th{background:#eaf3f1;color:#126b62}
+.table-wrap{overflow-x:auto}
+.doctor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin-top:20px}
+.doctor-card{border:1px solid #e1eaea;border-radius:9px;padding:15px;overflow-wrap:anywhere}
+.doctor-card img{width:100%;height:180px;object-fit:cover;border-radius:7px;background:#edf3f3}
+.doctor-card h4{margin-bottom:5px;color:#126b62}
+.doctor-card p{color:#607174;font-size:14px}
+.doctor-actions{display:flex;gap:8px;flex-wrap:wrap}
+.message{margin:10px 0;font-size:14px;font-weight:bold}
+.success{color:#198754}
+.error{color:#d9534f}
+.status{font-weight:bold}
+.status.pending{color:#d18a00}
+.status.approved{color:#198754}
+.status.rejected,.status.cancelled{color:#d9534f}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+#imagePreview{display:none;width:140px;height:140px;object-fit:cover;border-radius:8px;margin:5px 0 15px}
+.hint{color:#718080;font-size:13px;margin-top:-8px}
+@media(max-width:650px){
+.container{width:95%}
+.section{padding:15px}
+.form-row{grid-template-columns:1fr;gap:0}
+header{padding:15px 4%}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>SmileCare Admin Dashboard</h2>
+<button class="logout-btn" onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+
+<div class="stats">
+<div class="stat-card"><h4>Total Website Users</h4><p id="totalPatients">0</p></div>
+<div class="stat-card"><h4>Total Appointments</h4><p id="totalAppointments">0</p></div>
+<div class="stat-card"><h4>Pending Appointments</h4><p id="pendingAppointments">0</p></div>
+<div class="stat-card"><h4>Approved Appointments</h4><p id="approvedAppointments">0</p></div>
+<div class="stat-card"><h4>Rejected Appointments</h4><p id="rejectedAppointments">0</p></div>
+</div>
+
+<section class="section">
+<h3>Clinic Opening & Closing Time</h3>
+<p>Set the daily clinic timings. These timings will also be used for appointment booking.</p>
+<div class="form-row">
+<div>
+<label for="openingTime">Opening Time</label>
+<input type="time" id="openingTime" value="09:00">
+</div>
+<div>
+<label for="closingTime">Closing Time</label>
+<input type="time" id="closingTime" value="17:00">
+</div>
+</div>
+<button class="primary-btn" onclick="saveClinicSettings()">Save Clinic Timings</button>
+<p id="settingsMessage" class="message"></p>
+</section>
+
+<section class="section">
+<h3>Website Users</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>User ID</th>
+<th>User Name</th>
+<th>Email</th>
+</tr>
+</thead>
+<tbody id="patientsTable">
+<tr><td colspan="3">Loading website users...</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="section">
+<h3>Appointment Management</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>ID</th><th>Patient</th><th>Age</th><th>Phone</th><th>Doctor</th>
+<th>Date</th><th>Time</th><th>Problem</th><th>Status</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="appointmentsTable"><tr><td colspan="10">Loading appointments...</td></tr></tbody>
+</table>
+</div>
+</section>
+
+<section class="section">
+<h3 id="doctorFormHeading">Add New Doctor</h3>
+
+<form id="doctorForm">
+<input type="hidden" id="doctorId">
+
+<label for="doctorName">Doctor Name</label>
+<input type="text" id="doctorName" placeholder="Enter doctor name" required>
+
+<label for="doctorSpecialization">Specialization</label>
+<input type="text" id="doctorSpecialization" placeholder="Example: General Dentist" required>
+
+<label for="doctorPhoto">Doctor Photo</label>
+<input type="file" id="doctorPhoto" accept="image/jpeg,image/png,image/webp">
+
+<p class="hint">Select a JPG, PNG or WebP image smaller than 1 MB.</p>
+
+<img id="imagePreview" alt="Doctor photo preview">
+
+<button type="submit" class="primary-btn" id="doctorSubmitBtn">Add Doctor</button>
+
+<button type="button" class="secondary-btn" id="removePhotoBtn" onclick="removeDoctorPhoto()" style="display:none">
+Remove Current Photo
+</button>
+
+<button type="button" class="secondary-btn" id="cancelEditBtn" onclick="resetDoctorForm()" style="display:none">
+Cancel Edit
+</button>
+</form>
+
+<p id="doctorMessage" class="message"></p>
+</section>
+
+<section class="section">
+<h3>Manage Doctors</h3>
+<div id="doctorsList" class="doctor-grid">Loading doctors...</div>
+</section>
+
+</div>
+
+<script>
+const API_URL =
+(location.hostname === "localhost" || location.hostname === "127.0.0.1")
+? "http://localhost:5000"
+: "https://smilecare-dental-clinic-production.up.railway.app";
+
+const token = sessionStorage.getItem("adminToken");
+
+if(!token){
+window.location.href="admin-login.html";
+}
+
+function logout(){
+sessionStorage.removeItem("adminToken");
+window.location.href="admin-login.html";
+}
+
+function authHeaders(){
+return {
+"Content-Type":"application/json",
+"Authorization":"Bearer "+token
+};
+}
+
+async function apiRequest(url,options={}){
+const response=await fetch(API_URL+url,{
+...options,
+headers:{...authHeaders(),...(options.headers||{})}
+});
+
+const text=await response.text();
+let data;
+
+try{
+data=text?JSON.parse(text):{};
+}catch{
+data={message:text};
+}
+
+if(!response.ok){
+throw new Error(data.message||data.error||text||"Request failed");
+}
+
+return data;
+}
+
+function showMessage(id,message,success=true){
+const element=document.getElementById(id);
+element.textContent=message;
+element.className="message "+(success?"success":"error");
+}
+
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,char=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+})[char]);
+}
+
+function formatDate(value){
+if(!value)return "";
+const date=new Date(value);
+if(Number.isNaN(date.getTime()))return String(value).slice(0,10);
+return date.toLocaleDateString();
+}
+
+function formatTime(value){
+if(!value)return "";
+const time=String(value).slice(0,5);
+const parts=time.split(":");
+if(parts.length!==2)return time;
+let hour=Number(parts[0]);
+const minute=parts[1];
+const suffix=hour>=12?"PM":"AM";
+hour=hour%12||12;
+return `${hour}:${minute} ${suffix}`;
+}
+
+// CLINIC SETTINGS
+async function loadClinicSettings(){
+try{
+const response=await fetch(API_URL+"/clinic-settings");
+if(!response.ok)throw new Error("Could not load clinic timings.");
+const settings=await response.json();
+document.getElementById("openingTime").value=settings.opening_time||"09:00";
+document.getElementById("closingTime").value=settings.closing_time||"17:00";
+}catch(error){
+showMessage("settingsMessage",error.message,false);
+}
+}
+
+async function saveClinicSettings(){
+const opening_time=document.getElementById("openingTime").value;
+const closing_time=document.getElementById("closingTime").value;
+
+if(!opening_time||!closing_time){
+showMessage("settingsMessage","Please select both times.",false);
+return;
+}
+
+if(opening_time>=closing_time){
+showMessage("settingsMessage","Closing time must be later than opening time.",false);
+return;
+}
+
+try{
+await apiRequest("/clinic-settings",{
+method:"PUT",
+body:JSON.stringify({opening_time,closing_time})
+});
+showMessage("settingsMessage","Clinic timings saved successfully.");
+}catch(error){
+showMessage("settingsMessage",error.message,false);
+}
+}
+
+// WEBSITE USERS
+async function loadPatients(){
+const tbody=document.getElementById("patientsTable");
+
+try{
+const patients=await apiRequest("/patients");
+document.getElementById("totalPatients").textContent=Array.isArray(patients)?patients.length:0;
+
+if(!Array.isArray(patients)||patients.length===0){
+tbody.innerHTML='<tr><td colspan="3">No website users found.</td></tr>';
+return;
+}
+
+tbody.innerHTML=patients.map(patient=>`
+<tr>
+<td>${escapeHTML(patient.id)}</td>
+<td>${escapeHTML(patient.name||patient.patient_name||"")}</td>
+<td>${escapeHTML(patient.email||"")}</td>
+</tr>
+`).join("");
+
+}catch(error){
+tbody.innerHTML=`<tr><td colspan="3">${escapeHTML(error.message)}</td></tr>`;
+}
+}
+
+// APPOINTMENTS
+async function loadAppointments(){
+const tbody=document.getElementById("appointmentsTable");
+
+try{
+const appointments=await apiRequest("/appointments");
+if(!Array.isArray(appointments))throw new Error("Invalid appointment data received.");
+
+document.getElementById("totalAppointments").textContent=appointments.length;
+document.getElementById("pendingAppointments").textContent=appointments.filter(a=>a.status==="Pending").length;
+document.getElementById("approvedAppointments").textContent=appointments.filter(a=>a.status==="Approved").length;
+document.getElementById("rejectedAppointments").textContent=appointments.filter(a=>a.status==="Rejected").length;
+
+if(appointments.length===0){
+tbody.innerHTML='<tr><td colspan="10">No appointments found.</td></tr>';
+return;
+}
+
+tbody.innerHTML=appointments.map(appointment=>{
+const status=String(appointment.status||"Pending");
+const statusClass=status.toLowerCase();
+let action="-";
+
+if(status==="Pending"){
+action=`
+<button class="approve-btn" onclick="updateAppointmentStatus(${Number(appointment.id)},'Approved')">Approve</button>
+<button class="reject-btn" onclick="updateAppointmentStatus(${Number(appointment.id)},'Rejected')">Reject</button>`;
+}
+
+return `
+<tr>
+<td>${escapeHTML(appointment.id)}</td>
+<td>${escapeHTML(appointment.patient_name||appointment.name||"")}</td>
+<td>${escapeHTML(appointment.patient_age||appointment.age||"")}</td>
+<td>${escapeHTML(appointment.phone||"")}</td>
+<td>${escapeHTML(appointment.doctor||"")}</td>
+<td>${escapeHTML(formatDate(appointment.appointment_date))}</td>
+<td>${escapeHTML(formatTime(appointment.appointment_time))}</td>
+<td>${escapeHTML(appointment.message||appointment.service||"")}</td>
+<td><span class="status ${escapeHTML(statusClass)}">${escapeHTML(status)}</span></td>
+<td>${action}</td>
+</tr>`;
+}).join("");
+
+}catch(error){
+tbody.innerHTML=`<tr><td colspan="10">${escapeHTML(error.message)}</td></tr>`;
+}
+}
+
+async function updateAppointmentStatus(id,status){
+const action=status.toLowerCase();
+if(!confirm(`Are you sure you want to ${action} this appointment?`))return;
+
+try{
+await apiRequest(`/appointments/${id}/status`,{
+method:"PUT",
+body:JSON.stringify({status})
+});
+alert(`Appointment ${action}d successfully.`);
+await loadAppointments();
+}catch(error){
+alert("Error: "+error.message);
+}
+}
+
+// IMAGE HANDLING
+function readImageAsBase64(file){
+return new Promise((resolve,reject)=>{
+const reader=new FileReader();
+reader.onload=()=>resolve(reader.result);
+reader.onerror=()=>reject(new Error("Could not read image."));
+reader.readAsDataURL(file);
+});
+}
+
+document.getElementById("doctorPhoto").addEventListener("change",function(){
+const file=this.files[0];
+const preview=document.getElementById("imagePreview");
+
+if(!file)return;
+
+const allowedTypes=["image/jpeg","image/png","image/webp"];
+
+if(!allowedTypes.includes(file.type)){
+alert("Please select a JPG, PNG or WebP image.");
+this.value="";
+return;
+}
+
+if(file.size>1024*1024){
+alert("Please select an image smaller than 1 MB.");
+this.value="";
+return;
+}
+
+preview.src=URL.createObjectURL(file);
+preview.style.display="block";
+});
+
+// ADD / UPDATE DOCTOR
+document.getElementById("doctorForm").addEventListener("submit",async function(e){
+e.preventDefault();
+
+const id=document.getElementById("doctorId").value;
+const name=document.getElementById("doctorName").value.trim();
+const specialization=document.getElementById("doctorSpecialization").value.trim();
+const photoFile=document.getElementById("doctorPhoto").files[0];
+
+if(!name||!specialization){
+showMessage("doctorMessage","Please fill all required fields.",false);
+return;
+}
+
+const submitButton=document.getElementById("doctorSubmitBtn");
+submitButton.disabled=true;
+submitButton.textContent="Please wait...";
+
+try{
+let image_url="";
+
+if(photoFile){
+image_url=await readImageAsBase64(photoFile);
+}
+
+if(id){
+
+await apiRequest(`/doctors/${id}`,{
+method:"PUT",
+body:JSON.stringify({name,specialization})
+});
+
+if(image_url){
+await apiRequest(`/doctors/${id}/image`,{
+method:"PUT",
+body:JSON.stringify({image_url})
+});
+}
+
+showMessage("doctorMessage","Doctor updated successfully!");
+
+}else{
+
+await apiRequest("/doctors",{
+method:"POST",
+body:JSON.stringify({
+name,
+specialization,
+image_url:image_url||null
+})
+});
+
+showMessage("doctorMessage","Doctor added successfully!");
+}
+
+resetDoctorForm();
+await loadDoctors();
+
+}catch(error){
+showMessage("doctorMessage",error.message,false);
+}finally{
+submitButton.disabled=false;
+submitButton.textContent=document.getElementById("doctorId").value?"Update Doctor":"Add Doctor";
+}
+});
+
+// LOAD DOCTORS
+async function loadDoctors(){
+const container=document.getElementById("doctorsList");
+
+try{
+const response=await fetch(API_URL+"/doctors");
+if(!response.ok)throw new Error("Could not load doctors.");
+
+const doctors=await response.json();
+
+if(!Array.isArray(doctors)||doctors.length===0){
+container.innerHTML="No doctors found.";
+window.doctorRecords=[];
+return;
+}
+
+window.doctorRecords=doctors;
+
+container.innerHTML=doctors.map(doctor=>{
+const photo=doctor.image_url||"";
+
+return `
+<div class="doctor-card">
+<img src="${escapeHTML(photo||"https://via.placeholder.com/300x200?text=Doctor")}"
+alt="Doctor photo"
+onerror="this.src='https://via.placeholder.com/300x200?text=Doctor'">
+
+<h4>${escapeHTML(doctor.name)}</h4>
+<p>${escapeHTML(doctor.specialization||"")}</p>
+
+<div class="doctor-actions">
+<button class="edit-btn" onclick="editDoctor(${Number(doctor.id)})">Edit</button>
+<button class="danger-btn" onclick="removeDoctor(${Number(doctor.id)})">Deactivate</button>
+</div>
+</div>`;
+}).join("");
+
+}catch(error){
+container.textContent=error.message;
+}
+}
+
+// EDIT DOCTOR
+function editDoctor(id){
+const doctor=(window.doctorRecords||[]).find(item=>Number(item.id)===Number(id));
+
+if(!doctor){
+alert("Doctor record not found.");
+return;
+}
+
+document.getElementById("doctorId").value=doctor.id;
+document.getElementById("doctorName").value=doctor.name||"";
+document.getElementById("doctorSpecialization").value=doctor.specialization||"";
+
+const preview=document.getElementById("imagePreview");
+
+if(doctor.image_url){
+preview.src=doctor.image_url;
+preview.style.display="block";
+}else{
+preview.src="";
+preview.style.display="none";
+}
+
+document.getElementById("doctorFormHeading").textContent="Edit Doctor";
+document.getElementById("doctorSubmitBtn").textContent="Update Doctor";
+document.getElementById("cancelEditBtn").style.display="inline-block";
+document.getElementById("removePhotoBtn").style.display=doctor.image_url?"inline-block":"none";
+
+document.getElementById("doctorForm").scrollIntoView({behavior:"smooth"});
+}
+
+// REMOVE CURRENT DOCTOR PHOTO
+async function removeDoctorPhoto(){
+const id=document.getElementById("doctorId").value;
+if(!id)return;
+
+if(!confirm("Are you sure you want to remove this doctor's photo?"))return;
+
+try{
+await apiRequest(`/doctors/${id}/image`,{
+method:"PUT",
+body:JSON.stringify({image_url:null})
+});
+
+showMessage("doctorMessage","Doctor photo removed successfully.");
+
+const doctor=(window.doctorRecords||[]).find(item=>Number(item.id)===Number(id));
+if(doctor)doctor.image_url=null;
+
+document.getElementById("imagePreview").src="";
+document.getElementById("imagePreview").style.display="none";
+document.getElementById("removePhotoBtn").style.display="none";
+
+await loadDoctors();
+
+}catch(error){
+showMessage("doctorMessage",error.message,false);
+}
+}
+
+// RESET FORM
+function resetDoctorForm(){
+document.getElementById("doctorForm").reset();
+document.getElementById("doctorId").value="";
+
+const preview=document.getElementById("imagePreview");
+preview.src="";
+preview.style.display="none";
+
+document.getElementById("doctorFormHeading").textContent="Add New Doctor";
+document.getElementById("doctorSubmitBtn").textContent="Add Doctor";
+document.getElementById("cancelEditBtn").style.display="none";
+document.getElementById("removePhotoBtn").style.display="none";
+}
+
+// DEACTIVATE DOCTOR
+async function removeDoctor(id){
+if(!confirm("Are you sure you want to deactivate this doctor?"))return;
+
+try{
+await apiRequest(`/doctors/${id}`,{method:"DELETE"});
+alert("Doctor deactivated successfully.");
+await loadDoctors();
+}catch(error){
+alert("Error: "+error.message);
+}
+}
+
+// INITIAL LOAD
+loadClinicSettings();
+loadPatients();
+loadAppointments();
+loadDoctors();
+</script>
+
+</body>
+</html>

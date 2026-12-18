@@ -1,0 +1,456 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SmileCare Dental Clinic - Professional dental care, expert doctors and modern treatments.">
+    <title>SmileCare Dental Clinic | Your Smile, Our Priority</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+
+    <style>
+        .whatsapp-float {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #25D366;
+            color: white;
+            padding: 13px 19px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: bold;
+            font-family: Arial, sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            z-index: 99999;
+        }
+
+        .whatsapp-float:hover {
+            background: #1ebe5d;
+        }
+
+        @media (max-width: 600px) {
+            .whatsapp-float {
+                bottom: 15px;
+                right: 12px;
+                padding: 12px 15px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="header">
+    <div class="container nav-container">
+        <a href="#home" class="logo">
+            <span class="logo-icon">✚</span>
+            <span>Smile<span class="logo-highlight">Care</span>
+                <small>DENTAL CLINIC</small>
+            </span>
+        </a>
+
+        <button class="menu-toggle" aria-label="Open navigation">☰</button>
+
+        <nav class="navbar">
+            <a href="#home">Home</a>
+            <a href="#about">About</a>
+            <a href="#services">Services</a>
+            <a href="#doctors">Our Doctors</a>
+            <a href="#contact">Contact</a>
+            <a href="patient-login.html">Patient Login</a>
+            <a href="patient-dashboard.html">My Dashboard</a>
+            <a href="#appointment" class="nav-btn">Book Appointment</a>
+        </nav>
+    </div>
+</header>
+
+<section class="hero" id="home">
+    <div class="container hero-grid">
+        <div class="hero-content">
+            <span class="eyebrow">WELCOME TO SMILECARE</span>
+            <h1>Your Smile Deserves <span>Expert Care.</span></h1>
+            <p>
+                Experience modern dentistry with compassionate care,
+                advanced technology and a team dedicated to keeping
+                your smile healthy and beautiful.
+            </p>
+            <div class="hero-buttons">
+                <a href="#appointment" class="btn btn-primary">Book Appointment →</a>
+                <a href="#services" class="btn btn-outline">Explore Services</a>
+            </div>
+            <div class="hero-trust">
+                <div class="trust-icon">✓</div>
+                <div>
+                    <strong>Professional Dental Care</strong>
+                    <small>Your comfort is our priority</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="hero-image">
+            <img src="https://images.unsplash.com/photo-1606811971618-4486d14f3f99?auto=format&fit=crop&w=1000&q=85" alt="Modern dental clinic treatment">
+            <div class="floating-card">
+                <span class="floating-icon">✚</span>
+                <div>
+                    <strong>Healthy Smiles</strong>
+                    <small>Start your journey today</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="features">
+    <div class="container feature-grid">
+        <div class="feature-item">
+            <span>✚</span>
+            <div><h3>Expert Doctors</h3><p>Professional dental team</p></div>
+        </div>
+        <div class="feature-item">
+            <span>♡</span>
+            <div><h3>Patient Care</h3><p>Comfortable treatment</p></div>
+        </div>
+        <div class="feature-item">
+            <span>✧</span>
+            <div><h3>Modern Technology</h3><p>Advanced dental equipment</p></div>
+        </div>
+        <div class="feature-item">
+            <span>✓</span>
+            <div><h3>Quality Service</h3><p>Care you can trust</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="section about" id="about">
+    <div class="container about-grid">
+        <div class="about-image">
+            <img src="https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=900&q=85" alt="SmileCare dental clinic interior">
+            <div class="experience-card">
+                <strong>SMILECARE</strong>
+                <span>Care with a smile</span>
+            </div>
+        </div>
+        <div class="about-content">
+            <span class="eyebrow">ABOUT OUR CLINIC</span>
+            <h2>Creating Healthy Smiles With <span>Modern Dentistry</span></h2>
+            <p>
+                At SmileCare Dental Clinic, we believe every patient
+                deserves quality dental care. Our mission is to make
+                dental treatment comfortable, accessible and reliable.
+            </p>
+            <div class="about-points">
+                <p>✓ Personalized treatment plans</p>
+                <p>✓ Friendly and professional environment</p>
+                <p>✓ Modern dental care solutions</p>
+                <p>✓ Focus on patient safety and comfort</p>
+            </div>
+            <a href="#appointment" class="btn btn-primary">Visit Our Clinic →</a>
+        </div>
+    </div>
+</section>
+
+<section class="section services" id="services">
+    <div class="container">
+        <div class="section-heading">
+            <span class="eyebrow">WHAT WE OFFER</span>
+            <h2>Our Dental <span>Services</span></h2>
+            <p>Complete dental care for a healthier and brighter smile.</p>
+        </div>
+
+        <div class="service-grid">
+            <div class="service-card">
+                <div class="service-icon">🦷</div>
+                <h3>General Dentistry</h3>
+                <p>Routine dental examinations and preventive care.</p>
+                <a href="#appointment">Book Treatment →</a>
+            </div>
+            <div class="service-card">
+                <div class="service-icon">✨</div>
+                <h3>Teeth Whitening</h3>
+                <p>Improve your smile with professional whitening care.</p>
+                <a href="#appointment">Book Treatment →</a>
+            </div>
+            <div class="service-card">
+                <div class="service-icon">😁</div>
+                <h3>Braces Treatment</h3>
+                <p>Orthodontic solutions for better teeth alignment.</p>
+                <a href="#appointment">Book Treatment →</a>
+            </div>
+            <div class="service-card">
+                <div class="service-icon">🩺</div>
+                <h3>Root Canal</h3>
+                <p>Professional treatment to help save damaged teeth.</p>
+                <a href="#appointment">Book Treatment →</a>
+            </div>
+            <div class="service-card">
+                <div class="service-icon">💎</div>
+                <h3>Dental Implants</h3>
+                <p>Modern solutions for replacing missing teeth.</p>
+                <a href="#appointment">Book Treatment →</a>
+            </div>
+            <div class="service-card">
+                <div class="service-icon">🪥</div>
+                <h3>Teeth Cleaning</h3>
+                <p>Professional cleaning for healthier gums and teeth.</p>
+                <a href="#appointment">Book Treatment →</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section doctors" id="doctors">
+    <div class="container">
+        <div class="section-heading">
+            <span class="eyebrow">MEET OUR TEAM</span>
+            <h2>Our Expert <span>Doctors</span></h2>
+            <p>Meet the professionals dedicated to your dental health.</p>
+        </div>
+
+        <div class="doctor-grid" id="doctorGrid">
+            <p>Loading doctors...</p>
+        </div>
+    </div>
+</section>
+
+<!-- APPOINTMENT SECTION -->
+<section class="section appointment" id="appointment">
+    <div class="container appointment-grid">
+
+        <div class="appointment-content">
+            <span class="eyebrow">BOOK YOUR VISIT</span>
+            <h2>Let's Take Care of Your <span>Smile</span></h2>
+            <p>
+                Select your preferred doctor, date and available time
+                to request an appointment with SmileCare.
+            </p>
+
+            <div class="appointment-detail">
+                <span>☎</span>
+                <div>
+                    <strong>Phone</strong>
+                    <p><a href="tel:+923250209164">+92 3250209164</a></p>
+                </div>
+            </div>
+
+            <div class="appointment-detail">
+                <span>◷</span>
+                <div>
+                    <strong>Clinic Hours</strong>
+                    <p id="publicClinicHours">Loading clinic timings...</p>
+                    <p>Friday: Closed</p>
+                </div>
+            </div>
+        </div>
+
+        <form class="appointment-form" id="appointmentForm">
+            <h3>Request an Appointment</h3>
+
+            <label for="bookingFor">Who is this appointment for?</label>
+            <select id="bookingFor" required>
+                <option value="self">Myself</option>
+                <option value="other">Someone else (family member / friend)</option>
+            </select>
+
+            <label for="patientName">Patient Full Name</label>
+            <input type="text" id="patientName" placeholder="Enter patient's full name" required>
+
+            <label for="patientAge">Patient Age</label>
+            <input type="number" id="patientAge" placeholder="Enter patient's age" min="1" max="120" required>
+
+            <label for="patientPhone">Patient Phone Number</label>
+            <input type="tel" id="patientPhone" placeholder="e.g. 03001234567" required>
+
+            <label for="patientEmail">Your Account Email</label>
+            <input type="email" id="patientEmail" placeholder="Enter your email" required>
+
+            <label for="service">Select Dental Service</label>
+            <select id="service" required>
+                <option value="">Choose a dental service</option>
+                <option value="General Dentistry">General Dentistry</option>
+                <option value="Teeth Whitening">Teeth Whitening</option>
+                <option value="Braces Treatment">Braces Treatment</option>
+                <option value="Root Canal">Root Canal</option>
+                <option value="Dental Implants">Dental Implants</option>
+                <option value="Teeth Cleaning">Teeth Cleaning</option>
+            </select>
+
+            <label for="doctor">Select Doctor</label>
+            <select id="doctor" required>
+                <option value="">Loading doctors...</option>
+            </select>
+
+            <label for="appointmentDate">Preferred Date</label>
+            <input type="date" id="appointmentDate" required>
+
+            <label for="appointmentTime">Available Time</label>
+            <select id="appointmentTime" required disabled>
+                <option value="">Loading clinic timings...</option>
+            </select>
+
+            <p>Clinic is closed every Friday. Appointment times are subject to availability.</p>
+
+            <label for="message">Dental Problem / Additional Message</label>
+            <textarea id="message" rows="3" placeholder="Describe your dental problem"></textarea>
+
+            <button type="submit" class="btn btn-primary form-button">
+                Request Appointment →
+            </button>
+
+            <p id="formMessage" aria-live="polite"></p>
+        </form>
+
+    </div>
+</section>
+
+<section class="section health-tips">
+    <div class="container tips-grid">
+        <div>
+            <span class="eyebrow">YOUR ORAL HEALTH MATTERS</span>
+            <h2>Take Small Steps for a <span>Healthy Smile</span></h2>
+            <p>Good daily habits can help protect your teeth and gums.</p>
+        </div>
+        <div class="tip-list">
+            <div class="tip-item"><span>01</span><p>Brush your teeth twice daily.</p></div>
+            <div class="tip-item"><span>02</span><p>Clean between your teeth every day.</p></div>
+            <div class="tip-item"><span>03</span><p>Limit sugary food and drinks.</p></div>
+            <div class="tip-item"><span>04</span><p>Visit your dentist regularly.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="section contact" id="contact">
+    <div class="container">
+        <div class="section-heading">
+            <span class="eyebrow">GET IN TOUCH</span>
+            <h2>We Are Here to <span>Help You</span></h2>
+            <p>Contact SmileCare Dental Clinic for information and appointments.</p>
+        </div>
+
+        <div class="contact-grid">
+            <div class="contact-card">
+                <span>☎</span>
+                <h3>Call Us</h3>
+                <p>+92 3250209164</p>
+            </div>
+            <div class="contact-card">
+                <span>✉</span>
+                <h3>Email Us</h3>
+                <a href="mailto:smilecare1122@gmail.com">smilecare1122@gmail.com</a>
+            </div>
+            <div class="contact-card">
+                <span>⌖</span>
+                <h3>Our Location</h3>
+                <p>Layyah, Punjab, Pakistan</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="container footer-grid">
+        <div>
+            <a href="#home" class="logo footer-logo">
+                <span class="logo-icon">✚</span>
+                <span>Smile<span class="logo-highlight">Care</span>
+                    <small>DENTAL CLINIC</small>
+                </span>
+            </a>
+            <p>Bringing healthy smiles to life with professional dental care and compassion.</p>
+        </div>
+
+        <div>
+            <h3>Quick Links</h3>
+            <a href="#home">Home</a>
+            <a href="#about">About Us</a>
+            <a href="#services">Services</a>
+            <a href="#doctors">Our Doctors</a>
+        </div>
+
+        <div>
+            <h3>Our Services</h3>
+            <a href="#services">General Dentistry</a>
+            <a href="#services">Teeth Whitening</a>
+            <a href="#services">Braces</a>
+            <a href="#services">Dental Implants</a>
+        </div>
+
+        <div>
+            <h3>Contact</h3>
+            <p>Phone: +92 3250209164</p>
+            <a href="mailto:smilecare1122@gmail.com">smilecare1122@gmail.com</a>
+            <a href="#appointment">Book Appointment</a>
+        </div>
+    </div>
+
+    <div class="footer-bottom">
+        <p>© <span id="currentYear"></span> SmileCare Dental Clinic. All Rights Reserved.</p>
+    </div>
+</footer>
+
+<a href="https://wa.me/923250209164"
+   class="whatsapp-float"
+   target="_blank"
+   rel="noopener noreferrer">
+   <span>☏</span>
+   WhatsApp Us
+</a>
+
+<!-- PUBLIC CLINIC TIMINGS -->
+<script>
+document.addEventListener("DOMContentLoaded", async function () {
+    const API_URL =
+        (location.hostname === "localhost" ||
+         location.hostname === "127.0.0.1")
+        ? "http://localhost:5000"
+        : "https://smilecare-dental-clinic-production.up.railway.app";
+
+    const hoursElement =
+        document.getElementById("publicClinicHours");
+
+    function formatTime(time) {
+        const parts = time.split(":");
+        let hour = Number(parts[0]);
+        const minute = parts[1];
+
+        const suffix = hour >= 12 ? "PM" : "AM";
+        hour = hour % 12 || 12;
+
+        return `${hour}:${minute} ${suffix}`;
+    }
+
+    try {
+        const response = await fetch(API_URL + "/clinic-settings");
+
+        if (!response.ok) {
+            throw new Error("Unable to load timings");
+        }
+
+        const settings = await response.json();
+
+        hoursElement.textContent =
+            "Saturday – Thursday | " +
+            formatTime(settings.opening_time || "09:00") +
+            " – " +
+            formatTime(settings.closing_time || "17:00");
+
+    } catch (error) {
+        console.error("Clinic hours error:", error);
+
+        hoursElement.textContent =
+            "Saturday – Thursday | 9 AM – 5 PM";
+    }
+});
+</script>
+
+</body>
+</html>

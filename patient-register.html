@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmileCare Patient Registration</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #eaf3f1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.register-box {
+    background: white;
+    width: 90%;
+    max-width: 400px;
+    padding: 35px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px #0002;
+}
+
+h2 {
+    color: #126b62;
+    text-align: center;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+}
+
+button {
+    width: 100%;
+    padding: 13px;
+    background: #126b62;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#message {
+    text-align: center;
+    color: #126b62;
+}
+
+a { color: #126b62; }
+p { text-align: center; }
+</style>
+</head>
+
+<body>
+
+<div class="register-box">
+    <h2>SmileCare Dental Clinic</h2>
+    <p>Create Patient Account</p>
+
+    <form id="registerForm">
+        <input type="text" id="name"
+        placeholder="Full Name" required>
+
+        <input type="email" id="email"
+        placeholder="Email Address" required>
+
+        <input type="password" id="password"
+        placeholder="Password" minlength="6" required>
+
+        <button type="submit" id="registerButton">Register Now</button>
+    </form>
+
+    <p id="message"></p>
+
+    <p>Already registered?
+    <a href="patient-login.html">Login Here</a></p>
+
+    <p><a href="index.html">Back to Home</a></p>
+</div>
+
+<script>
+const API_URL =
+    (location.hostname === "localhost" ||
+     location.hostname === "127.0.0.1")
+    ? "http://localhost:5000"
+    : "https://smilecare-dental-clinic-production.up.railway.app";
+
+document.getElementById("registerForm")
+.addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const message = document.getElementById("message");
+    const button = document.getElementById("registerButton");
+
+    const name = document.getElementById("name").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    message.textContent = "Registering...";
+    button.disabled = true;
+
+    try {
+        const response = await fetch(API_URL + "/register", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ name, email, password })
+        });
+
+        const result = await response.text();
+
+        let data = {};
+
+        try {
+            data = JSON.parse(result);
+        } catch {
+            data = { message: result };
+        }
+
+        if (!response.ok) {
+            throw new Error(data.message || result || "Registration failed.");
+        }
+
+        message.textContent = "Registration successful! Please login.";
+        document.getElementById("registerForm").reset();
+
+    } catch (error) {
+        message.textContent = "Error: " + error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
+
+</body>
+</html>

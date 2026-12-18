@@ -1,0 +1,457 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmileCare Patient Dashboard</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f6f6;
+    color: #263238;
+}
+
+header {
+    background: #126b62;
+    color: white;
+    padding: 18px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+header h2 {
+    margin: 0;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 15px;
+    font-weight: bold;
+}
+
+.logout-btn {
+    background: #d9534f;
+    color: white;
+}
+
+.container {
+    width: 92%;
+    max-width: 1100px;
+    margin: 30px auto;
+}
+
+.welcome {
+    margin-bottom: 22px;
+}
+
+.welcome h2 {
+    color: #126b62;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.stat-card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    border-left: 4px solid #126b62;
+    box-shadow: 0 3px 12px #0000000c;
+}
+
+.stat-card h4 {
+    color: #687777;
+    margin: 0 0 10px;
+}
+
+.stat-card p {
+    font-size: 26px;
+    font-weight: bold;
+    color: #126b62;
+    margin: 0;
+}
+
+.section {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #0000000c;
+}
+
+.section h3 {
+    color: #126b62;
+    margin-top: 0;
+}
+
+.appointment-card {
+    border: 1px solid #e1eaea;
+    border-radius: 9px;
+    padding: 18px;
+    margin: 15px 0;
+}
+
+.appointment-card h4 {
+    color: #126b62;
+    margin-top: 0;
+}
+
+.details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+}
+
+.details p {
+    margin: 5px 0;
+    font-size: 14px;
+}
+
+.status {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.status.pending {
+    background: #fff1ce;
+    color: #9b6800;
+}
+
+.status.approved {
+    background: #d9f4e4;
+    color: #13743f;
+}
+
+.status.rejected,
+.status.cancelled {
+    background: #ffe0df;
+    color: #b52d29;
+}
+
+.cancel-btn {
+    background: #d9534f;
+    color: white;
+    margin-top: 15px;
+}
+
+.cancel-btn:hover {
+    background: #b93632;
+}
+
+.message {
+    margin: 15px 0;
+    font-size: 14px;
+}
+
+.error {
+    color: #d9534f;
+}
+
+.empty {
+    color: #687777;
+    padding: 15px 0;
+}
+
+@media(max-width: 600px) {
+    .container {
+        width: 95%;
+    }
+
+    .section {
+        padding: 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>SmileCare Patient Dashboard</h2>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+
+    <div class="welcome">
+        <h2>Welcome, <span id="patientName">Patient</span>!</h2>
+        <p>Manage and check your dental appointments here.</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <h4>Total Appointments</h4>
+            <p id="totalAppointments">0</p>
+        </div>
+
+        <div class="stat-card">
+            <h4>Pending</h4>
+            <p id="pendingAppointments">0</p>
+        </div>
+
+        <div class="stat-card">
+            <h4>Approved</h4>
+            <p id="approvedAppointments">0</p>
+        </div>
+
+        <div class="stat-card">
+            <h4>Rejected</h4>
+            <p id="rejectedAppointments">0</p>
+        </div>
+    </div>
+
+    <section class="section">
+        <h3>My Appointments</h3>
+        <p id="pageMessage" class="message"></p>
+
+        <div id="appointmentsList">
+            Loading appointments...
+        </div>
+    </section>
+
+</div>
+
+<script>
+const API_URL =
+    (location.hostname === "localhost" ||
+     location.hostname === "127.0.0.1")
+    ? "http://localhost:5000"
+    : "https://smilecare-dental-clinic-production.up.railway.app";
+
+const token = sessionStorage.getItem("patientToken");
+
+if (!token) {
+    window.location.href = "patient-login.html";
+}
+
+document.getElementById("patientName").textContent =
+    sessionStorage.getItem("patientName") || "Patient";
+
+function logout() {
+    sessionStorage.removeItem("patientToken");
+    sessionStorage.removeItem("patientName");
+    sessionStorage.removeItem("patientEmail");
+
+    window.location.href = "patient-login.html";
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+function formatDate(value) {
+    if (!value) return "";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return String(value).slice(0, 10);
+    }
+
+    return date.toLocaleDateString();
+}
+
+function formatTime(value) {
+    if (!value) return "";
+
+    const time = String(value).slice(0, 5);
+    const parts = time.split(":");
+
+    if (parts.length !== 2) return time;
+
+    let hour = Number(parts[0]);
+    const minute = parts[1];
+    const suffix = hour >= 12 ? "PM" : "AM";
+
+    hour = hour % 12 || 12;
+
+    return `${hour}:${minute} ${suffix}`;
+}
+
+async function loadAppointments() {
+    const container = document.getElementById("appointmentsList");
+
+    try {
+        const response = await fetch(API_URL + "/my-appointments", {
+            method: "GET",
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        const appointments = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                appointments.message || "Could not load appointments."
+            );
+        }
+
+        if (!Array.isArray(appointments)) {
+            throw new Error("Invalid appointment data received.");
+        }
+
+        document.getElementById("totalAppointments").textContent =
+            appointments.length;
+
+        document.getElementById("pendingAppointments").textContent =
+            appointments.filter(a => a.status === "Pending").length;
+
+        document.getElementById("approvedAppointments").textContent =
+            appointments.filter(a => a.status === "Approved").length;
+
+        document.getElementById("rejectedAppointments").textContent =
+            appointments.filter(a =>
+                a.status === "Rejected" || a.status === "Cancelled"
+            ).length;
+
+        if (appointments.length === 0) {
+            container.innerHTML =
+                '<p class="empty">You have no appointments yet.</p>';
+            return;
+        }
+
+        container.innerHTML = appointments.map(appointment => {
+            const status = String(appointment.status || "Pending");
+            const statusClass = status.toLowerCase();
+
+            let cancelButton = "";
+
+            if (status === "Pending") {
+                cancelButton = `
+                    <button class="cancel-btn"
+                        onclick="cancelAppointment(${Number(appointment.id)})">
+                        Cancel Appointment
+                    </button>
+                `;
+            }
+
+            return `
+                <div class="appointment-card">
+
+                    <h4>Appointment #${escapeHTML(appointment.id)}</h4>
+
+                    <div class="details">
+
+                        <p><strong>Patient:</strong>
+                            ${escapeHTML(appointment.patient_name || "")}
+                        </p>
+
+                        <p><strong>Age:</strong>
+                            ${escapeHTML(appointment.patient_age || "")}
+                        </p>
+
+                        <p><strong>Phone:</strong>
+                            ${escapeHTML(appointment.phone || "")}
+                        </p>
+
+                        <p><strong>Doctor:</strong>
+                            ${escapeHTML(appointment.doctor || "")}
+                        </p>
+
+                        <p><strong>Date:</strong>
+                            ${escapeHTML(formatDate(appointment.appointment_date))}
+                        </p>
+
+                        <p><strong>Time:</strong>
+                            ${escapeHTML(formatTime(appointment.appointment_time))}
+                        </p>
+
+                        <p><strong>Dental Problem:</strong>
+                            ${escapeHTML(appointment.message || appointment.service || "")}
+                        </p>
+
+                    </div>
+
+                    <p>
+                        <strong>Status:</strong>
+                        <span class="status ${escapeHTML(statusClass)}">
+                            ${escapeHTML(status)}
+                        </span>
+                    </p>
+
+                    ${cancelButton}
+
+                </div>
+            `;
+        }).join("");
+
+    } catch (error) {
+        container.innerHTML =
+            `<p class="error">${escapeHTML(error.message)}</p>`;
+    }
+}
+
+async function cancelAppointment(id) {
+    const confirmed = confirm(
+        "Are you sure you want to cancel this pending appointment?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const message = document.getElementById("pageMessage");
+    message.textContent = "Cancelling appointment...";
+    message.className = "message";
+
+    try {
+        const response = await fetch(
+            API_URL + "/my-appointments/" + id + "/cancel",
+            {
+                method: "PUT",
+                headers: {
+                    "Authorization": "Bearer " + token,
+                    "Content-Type": "application/json"
+                }
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.message || "Could not cancel appointment."
+            );
+        }
+
+        message.textContent = "Appointment cancelled successfully.";
+        message.className = "message";
+
+        await loadAppointments();
+
+    } catch (error) {
+        message.textContent = error.message;
+        message.className = "message error";
+    }
+}
+
+loadAppointments();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,166 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmileCare Patient Login</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #eaf3f1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.login-box {
+    background: white;
+    width: 90%;
+    max-width: 400px;
+    padding: 35px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px #0002;
+}
+
+h2 {
+    color: #126b62;
+    text-align: center;
+}
+
+p {
+    text-align: center;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+}
+
+button {
+    width: 100%;
+    padding: 13px;
+    background: #126b62;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#message {
+    color: #126b62;
+    font-weight: bold;
+}
+
+a {
+    color: #126b62;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-box">
+    <h2>SmileCare Dental Clinic</h2>
+    <p>Patient Login</p>
+
+    <form id="loginForm">
+        <input type="email" id="email"
+        placeholder="Your Email" required>
+
+        <input type="password" id="password"
+        placeholder="Your Password" required>
+
+        <button type="submit" id="loginButton">Login</button>
+    </form>
+
+    <p id="message"></p>
+
+    <p>
+        New Patient?
+        <a href="patient-register.html">Register Here</a>
+    </p>
+
+    <p><a href="index.html">Back to Home</a></p>
+</div>
+
+<script>
+const API_URL =
+    (location.hostname === "localhost" ||
+     location.hostname === "127.0.0.1")
+    ? "http://localhost:5000"
+    : "https://smilecare-dental-clinic-production.up.railway.app";
+
+document.getElementById("loginForm")
+.addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const message = document.getElementById("message");
+    const button = document.getElementById("loginButton");
+
+    message.textContent = "Logging in...";
+    button.disabled = true;
+
+    try {
+        const response = await fetch(API_URL + "/patient-login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ email, password })
+        });
+
+        const text = await response.text();
+
+        let data = {};
+
+        try {
+            data = JSON.parse(text);
+        } catch {
+            data = { message: text };
+        }
+
+        if (!response.ok) {
+            if (response.status === 401) {
+                throw new Error("Incorrect email or password. Please try again.");
+            }
+
+            throw new Error(data.message || "Login failed. Please try again.");
+        }
+
+        sessionStorage.setItem("patientToken", data.token);
+        sessionStorage.setItem("patientName", data.patient.name);
+        sessionStorage.setItem("patientEmail", data.patient.email);
+
+        message.textContent = "Login successful!";
+
+        window.location.href = "index.html#appointment";
+
+    } catch (error) {
+        message.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
+
+</body>
+</html>
