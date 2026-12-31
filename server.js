@@ -1,4 +1,6 @@
+
 require("dotenv").config();
+
 const express = require("express");
 const mysql = require("mysql2");
 const bcrypt = require("bcryptjs");
@@ -7,12 +9,16 @@ const jwt = require("jsonwebtoken");
 
 const app = express();
 
+const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET || "smilecare_dev_secret_change_later";
 
 app.use(cors());
 app.use(express.json({ limit: "3mb" }));
 
-// Railway MySQL Connection
+// ==========================================
+// MYSQL DATABASE CONNECTION
+// ==========================================
+
 const db = mysql.createPool({
     host: process.env.MYSQLHOST,
     port: Number(process.env.MYSQLPORT || 3306),
@@ -24,96 +30,160 @@ const db = mysql.createPool({
     queueLimit: 0
 });
 
-db.getConnection((err, connection) => {
-    if (err) {
-        console.log("Database Error:", err.message);
-    } else {
-        console.log("MySQL Connected Successfully!");
-        connection.release();
-    }
-});
+// ==========================================
+// CREATE DATABASE TABLES
+// ==========================================
 
-// Add patient_age column if it does not exist
-db.query("SHOW COLUMNS FROM appointments LIKE 'patient_age'", (err, columns) => {
-    if (err) {
-        return console.log("Column check error:", err.message);
-    }
+async function initializeDatabase() {
 
-    if (columns.length === 0) {
-        db.query(
-            "ALTER TABLE appointments ADD COLUMN patient_age INT NULL AFTER patient_name",
-            (alterErr) => {
-                if (alterErr) {
-                    console.log("Could not add patient_age column:", alterErr.message);
-                } else {
-                    console.log("patient_age column added");
-                }
-            }
-        );
-    }
-});
+    const connection = db.promise();
 
-// Ensure doctor image column can store Base64 images
-db.query("SHOW COLUMNS FROM doctors LIKE 'image_url'", (err, columns) => {
-    if (err) {
-        return console.log("Doctor column check error:", err.message);
-    }
+    await connection.query(`
+        CREATE TABLE IF NOT EXISTS patients (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(150) NOT NULL,
+            email VARCHAR(255) NOT NULL UNIQUE,
+            password VARCHAR(255) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
 
-    if (columns.length > 0) {
-        const type = String(columns[0].Type).toLowerCase();
+    await connection.query(`
+        CREATE TABLE IF NOT EXISTS admins (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            email VARCHAR(255) NOT NULL UNIQUE,
+            password VARCHAR(255) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
 
-        if (!type.includes("mediumtext") && !type.includes("longtext")) {
-            db.query(
-                "ALTER TABLE doctors MODIFY image_url MEDIUMTEXT NULL",
-                (alterErr) => {
-                    if (alterErr) {
-                        console.log("Could not update image_url:", alterErr.message);
-                    } else {
-                        console.log("Doctor image column updated");
-                    }
-                }
-            );
-        }
-    }
-});
+    await connection.query(`
+        CREATE TABLE IF NOT EXISTS doctors (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(150) NOT NULL,
+            specialization VARCHAR(150) NOT NULL,
+            image_url MEDIUMTEXT NULL,
+            is_active BOOLEAN DEFAULT TRUE
+        )
+    `);
 
-// Clinic Settings Table
-// Existing data is not deleted or overwritten.
-db.query(`
-    CREATE TABLE IF NOT EXISTS clinic_settings (
-        id INT PRIMARY KEY,
-        opening_time TIME NOT NULL,
-        closing_time TIME NOT NULL,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ON UPDATE CURRENT_TIMESTAMP
-    )
-`, (err) => {
-    if (err) {
-        console.log("Clinic settings table error:", err.message);
-        return;
-    }
+    await connection.query(`
+        CREATE TABLE IF NOT EXISTS appointments (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            patient_id INT NOT NULL,
+            patient_name VARCHAR(150) NOT NULL,
+            email VARCHAR(255) NOT NULL,
+            phone VARCHAR(30) NOT NULL,
+            service VARCHAR(150) NOT NULL,
+            doctor VARCHAR(150) NOT NULL,
+            appointment_date DATE NOT NULL,
+            appointment_time TIME NOT NULL,
+            message TEXT,
+            status VARCHAR(30) DEFAULT 'Pending',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_patient_id (patient_id),
+            INDEX idx_appointment_date (appointment_date)
+        )
+    `);
 
-    db.query(
-        `INSERT IGNORE INTO clinic_settings
-         (id, opening_time, closing_time)
-         VALUES (1, '09:00:00', '17:00:00')`,
-        (insertErr) => {
-            if (insertErr) {
-                console.log("Clinic default settings error:", insertErr.message);
-            } else {
-                console.log("Clinic settings ready");
-            }
-        }
-    );
-});
+    await connection.query(`
+        CREATE TABLE IF NOT EXISTS clinic_settings (
+            id INT PRIMARY KEY,
+            opening_time TIME NOT NULL,
+            closing_time TIME NOT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ON UPDATE CURRENT_TIMESTAMP
+        )
+    `);
 
-// Home
+    await connection.query(`
+        INSERT IGNORE INTO clinic_settings
+        (id, opening_time, closing_time)
+        VALUES (1, '09:00:00', '17:00:00')
+    `);
+
+    console.log("MySQL Connected Successfully!");
+    console.log("Patients table ready");
+    console.log("Admins table ready");
+    console.log("Doctors table ready");
+    console.log("Appointments table ready");
+    console.log("Clinic settings ready");
+}
+
+// ==========================================
+// HOME
+// ==========================================
+
 app.get("/", (req, res) => {
     res.send("Welcome to SmileCare Dental Clinic Backend!");
 });
 
-// Patient Registration
+// ==========================================
+// TOKEN FUNCTIONS
+// ==========================================
+
+function getToken(req) {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader) return null;
+
+    return authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7)
+        : authHeader;
+}
+
+function verifyPatient(req, res, next) {
+
+    const token = getToken(req);
+
+    if (!token) {
+        return res.status(401).send("Please login first");
+    }
+
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+
+        if (decoded.role !== "patient") {
+            return res.status(403).send("Patient access required");
+        }
+
+        req.patient = decoded;
+        next();
+
+    } catch (error) {
+        return res.status(401).send("Invalid or expired login");
+    }
+}
+
+function verifyAdmin(req, res, next) {
+
+    const token = getToken(req);
+
+    if (!token) {
+        return res.status(401).send("Please login first");
+    }
+
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+
+        if (decoded.role !== "admin") {
+            return res.status(403).send("Admin access required");
+        }
+
+        req.admin = decoded;
+        next();
+
+    } catch (error) {
+        return res.status(401).send("Invalid or expired token");
+    }
+}
+
+// ==========================================
+// PATIENT REGISTRATION
+// ==========================================
+
 app.post("/register", async (req, res) => {
+
     const { name, email, password } = req.body;
 
     if (!name || !email || !password) {
@@ -125,13 +195,16 @@ app.post("/register", async (req, res) => {
     }
 
     try {
+
         const hashedPassword = await bcrypt.hash(password, 10);
 
         db.query(
             "INSERT INTO patients (name, email, password) VALUES (?, ?, ?)",
             [name.trim(), email.trim().toLowerCase(), hashedPassword],
             (err) => {
+
                 if (err) {
+
                     if (err.code === "ER_DUP_ENTRY") {
                         return res.status(409).send("Email already registered");
                     }
@@ -143,14 +216,20 @@ app.post("/register", async (req, res) => {
                 res.status(201).send("Patient registered successfully!");
             }
         );
+
     } catch (error) {
+
         console.log(error);
         res.status(500).send("Server error");
     }
 });
 
-// Patient Login
+// ==========================================
+// PATIENT LOGIN
+// ==========================================
+
 app.post("/patient-login", (req, res) => {
+
     const { email, password } = req.body;
 
     if (!email || !password) {
@@ -161,6 +240,7 @@ app.post("/patient-login", (req, res) => {
         "SELECT id, name, email, password FROM patients WHERE email = ?",
         [email.trim().toLowerCase()],
         async (err, results) => {
+
             if (err) {
                 console.log(err);
                 return res.status(500).send("Server error");
@@ -173,6 +253,7 @@ app.post("/patient-login", (req, res) => {
             const patient = results[0];
 
             try {
+
                 const validPassword = await bcrypt.compare(
                     password,
                     patient.password
@@ -197,7 +278,9 @@ app.post("/patient-login", (req, res) => {
                         email: patient.email
                     }
                 });
+
             } catch (error) {
+
                 console.log(error);
                 res.status(500).send("Login failed");
             }
@@ -205,84 +288,17 @@ app.post("/patient-login", (req, res) => {
     );
 });
 
-// Read Token
-function getToken(req) {
-    const authHeader = req.headers.authorization;
+// ==========================================
+// IMAGE VALIDATION
+// ==========================================
 
-    if (!authHeader) return null;
-
-    return authHeader.startsWith("Bearer ")
-        ? authHeader.slice(7)
-        : authHeader;
-}
-
-// Verify Patient
-function verifyPatient(req, res, next) {
-    const token = getToken(req);
-
-    if (!token) {
-        return res.status(401).send("Please login first");
-    }
-
-    try {
-        const decoded = jwt.verify(token, JWT_SECRET);
-
-        if (decoded.role !== "patient") {
-            return res.status(403).send("Patient access required");
-        }
-
-        req.patient = decoded;
-        next();
-    } catch (error) {
-        return res.status(401).send("Invalid or expired login");
-    }
-}
-
-// Verify Admin
-function verifyAdmin(req, res, next) {
-    const token = getToken(req);
-
-    if (!token) {
-        return res.status(401).send("Please login first");
-    }
-
-    try {
-        const decoded = jwt.verify(token, JWT_SECRET);
-
-        if (decoded.role !== "admin") {
-            return res.status(403).send("Admin access required");
-        }
-
-        req.admin = decoded;
-        next();
-    } catch (error) {
-        return res.status(401).send("Invalid or expired token");
-    }
-}
-
-// Get Active Doctors - Public
-app.get("/doctors", (req, res) => {
-    db.query(
-        `SELECT id, name, specialization, image_url
-         FROM doctors
-         WHERE is_active = TRUE
-         ORDER BY id ASC`,
-        (err, results) => {
-            if (err) {
-                console.log(err);
-                return res.status(500).send("Unable to fetch doctors");
-            }
-
-            res.json(results);
-        }
-    );
-});
-
-// Check image
 function checkImage(value) {
+
     if (!value) return null;
 
-    if (typeof value !== "string") return "Invalid image";
+    if (typeof value !== "string") {
+        return "Invalid image";
+    }
 
     if (value.length > 1500000) {
         return "Image is too large. Please choose a smaller photo.";
@@ -298,8 +314,35 @@ function checkImage(value) {
     return null;
 }
 
-// Admin: Add Doctor
+// ==========================================
+// GET ACTIVE DOCTORS
+// ==========================================
+
+app.get("/doctors", (req, res) => {
+
+    db.query(
+        `SELECT id, name, specialization, image_url
+         FROM doctors
+         WHERE is_active = TRUE
+         ORDER BY id ASC`,
+        (err, results) => {
+
+            if (err) {
+                console.log(err);
+                return res.status(500).send("Unable to fetch doctors");
+            }
+
+            res.json(results);
+        }
+    );
+});
+
+// ==========================================
+// ADMIN ADD DOCTOR
+// ==========================================
+
 app.post("/doctors", verifyAdmin, (req, res) => {
+
     const { name, specialization, image_url } = req.body;
 
     if (!name || !specialization) {
@@ -318,6 +361,7 @@ app.post("/doctors", verifyAdmin, (req, res) => {
          AND is_active = TRUE LIMIT 1`,
         [name.trim().toLowerCase()],
         (findErr, found) => {
+
             if (findErr) {
                 console.log(findErr);
                 return res.status(500).send("Unable to add doctor");
@@ -333,6 +377,7 @@ app.post("/doctors", verifyAdmin, (req, res) => {
                  VALUES (?, ?, ?, TRUE)`,
                 [name.trim(), specialization.trim(), image_url || null],
                 (err, result) => {
+
                     if (err) {
                         console.log(err);
                         return res.status(500).send("Unable to add doctor");
@@ -348,8 +393,12 @@ app.post("/doctors", verifyAdmin, (req, res) => {
     );
 });
 
-// Admin: Edit Doctor
+// ==========================================
+// ADMIN EDIT DOCTOR
+// ==========================================
+
 app.put("/doctors/:id", verifyAdmin, (req, res) => {
+
     const { name, specialization } = req.body;
     const doctorId = Number(req.params.id);
 
@@ -368,6 +417,7 @@ app.put("/doctors/:id", verifyAdmin, (req, res) => {
          AND id <> ? LIMIT 1`,
         [name.trim().toLowerCase(), doctorId],
         (findErr, found) => {
+
             if (findErr) {
                 console.log(findErr);
                 return res.status(500).send("Unable to update doctor");
@@ -381,6 +431,7 @@ app.put("/doctors/:id", verifyAdmin, (req, res) => {
                 "UPDATE doctors SET name = ?, specialization = ? WHERE id = ?",
                 [name.trim(), specialization.trim(), doctorId],
                 (err, result) => {
+
                     if (err) {
                         console.log(err);
                         return res.status(500).send("Unable to update doctor");
@@ -397,8 +448,12 @@ app.put("/doctors/:id", verifyAdmin, (req, res) => {
     );
 });
 
-// Admin: Change or Remove Doctor Photo
+// ==========================================
+// ADMIN UPDATE / REMOVE DOCTOR PHOTO
+// ==========================================
+
 app.put("/doctors/:id/image", verifyAdmin, (req, res) => {
+
     const doctorId = Number(req.params.id);
     const { image_url } = req.body;
 
@@ -416,6 +471,7 @@ app.put("/doctors/:id/image", verifyAdmin, (req, res) => {
         "UPDATE doctors SET image_url = ? WHERE id = ?",
         [image_url || null, doctorId],
         (err, result) => {
+
             if (err) {
                 console.log(err);
                 return res.status(500).send("Unable to update photo");
@@ -434,8 +490,12 @@ app.put("/doctors/:id/image", verifyAdmin, (req, res) => {
     );
 });
 
-// Admin: Delete Doctor (Soft Delete)
+// ==========================================
+// ADMIN DELETE DOCTOR (SOFT DELETE)
+// ==========================================
+
 app.delete("/doctors/:id", verifyAdmin, (req, res) => {
+
     const doctorId = Number(req.params.id);
 
     if (!Number.isInteger(doctorId) || doctorId <= 0) {
@@ -446,6 +506,7 @@ app.delete("/doctors/:id", verifyAdmin, (req, res) => {
         "UPDATE doctors SET is_active = FALSE WHERE id = ?",
         [doctorId],
         (err, result) => {
+
             if (err) {
                 console.log(err);
                 return res.status(500).send("Unable to delete doctor");
@@ -460,19 +521,26 @@ app.delete("/doctors/:id", verifyAdmin, (req, res) => {
     );
 });
 
-// Convert HH:MM time into minutes
+// ==========================================
+// TIME FUNCTIONS
+// ==========================================
+
 function timeToMinutes(time) {
+
     const parts = String(time).slice(0, 5).split(":");
+
     return Number(parts[0]) * 60 + Number(parts[1]);
 }
 
-// Generate hourly booking slots from clinic timings
 function generateAllowedTimes(openingTime, closingTime) {
+
     const opening = timeToMinutes(openingTime);
     const closing = timeToMinutes(closingTime);
+
     const times = [];
 
     for (let minutes = opening; minutes + 60 <= closing; minutes += 60) {
+
         const hours = Math.floor(minutes / 60);
         const mins = minutes % 60;
 
@@ -485,11 +553,16 @@ function generateAllowedTimes(openingTime, closingTime) {
     return times;
 }
 
-// Public: Get Clinic Timings
+// ==========================================
+// GET CLINIC SETTINGS
+// ==========================================
+
 app.get("/clinic-settings", (req, res) => {
+
     db.query(
         "SELECT opening_time, closing_time FROM clinic_settings WHERE id = 1",
         (err, results) => {
+
             if (err) {
                 console.log(err);
                 return res.status(500).send("Unable to fetch clinic timings");
@@ -507,8 +580,12 @@ app.get("/clinic-settings", (req, res) => {
     );
 });
 
-// Admin: Update Clinic Timings
+// ==========================================
+// ADMIN UPDATE CLINIC SETTINGS
+// ==========================================
+
 app.put("/clinic-settings", verifyAdmin, (req, res) => {
+
     const { opening_time, closing_time } = req.body;
 
     const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -530,6 +607,7 @@ app.put("/clinic-settings", verifyAdmin, (req, res) => {
          WHERE id = 1`,
         [opening_time + ":00", closing_time + ":00"],
         (err, result) => {
+
             if (err) {
                 console.log(err);
                 return res.status(500).send("Unable to update clinic timings");
@@ -544,11 +622,15 @@ app.put("/clinic-settings", verifyAdmin, (req, res) => {
     );
 });
 
-// Patient Appointment Booking
+// ==========================================
+// PATIENT BOOK APPOINTMENT
+// PATIENT AGE NOT REQUIRED
+// ==========================================
+
 app.post("/appointments", verifyPatient, (req, res) => {
+
     const {
         patient_name,
-        patient_age,
         email,
         phone,
         service,
@@ -568,12 +650,6 @@ app.post("/appointments", verifyPatient, (req, res) => {
         !appointment_time
     ) {
         return res.status(400).send("Please fill all appointment fields");
-    }
-
-    const age = Number(patient_age);
-
-    if (!Number.isInteger(age) || age < 1 || age > 120) {
-        return res.status(400).send("Please enter a valid patient age (1 to 120)");
     }
 
     if (!/^[0-9+\-\s]{10,15}$/.test(String(phone).trim())) {
@@ -598,10 +674,10 @@ app.post("/appointments", verifyPatient, (req, res) => {
         return res.status(400).send("Clinic is closed on Friday");
     }
 
-    // Check current clinic timings
     db.query(
         "SELECT opening_time, closing_time FROM clinic_settings WHERE id = 1",
         (settingsErr, settings) => {
+
             if (settingsErr) {
                 console.log(settingsErr);
                 return res.status(500).send("Unable to check clinic timings");
@@ -622,11 +698,11 @@ app.post("/appointments", verifyPatient, (req, res) => {
                 );
             }
 
-            // Verify Doctor Exists and Is Active
             db.query(
                 "SELECT id FROM doctors WHERE name = ? AND is_active = TRUE LIMIT 1",
                 [doctor],
                 (err, doctors) => {
+
                     if (err) {
                         console.log(err);
                         return res.status(500).send("Unable to verify doctor");
@@ -649,6 +725,7 @@ app.post("/appointments", verifyPatient, (req, res) => {
                         checkSql,
                         [doctor, appointment_date, appointment_time],
                         (err, existing) => {
+
                             if (err) {
                                 console.log(err);
                                 return res.status(500).send("Unable to check appointment slot");
@@ -662,10 +739,10 @@ app.post("/appointments", verifyPatient, (req, res) => {
 
                             const insertSql = `
                                 INSERT INTO appointments
-                                (patient_id, patient_name, patient_age, email, phone,
+                                (patient_id, patient_name, email, phone,
                                  service, doctor, appointment_date, appointment_time,
                                  message, status)
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
                             `;
 
                             db.query(
@@ -673,7 +750,6 @@ app.post("/appointments", verifyPatient, (req, res) => {
                                 [
                                     req.patient.id,
                                     patient_name.trim(),
-                                    age,
                                     email.trim().toLowerCase(),
                                     String(phone).trim(),
                                     service,
@@ -683,6 +759,7 @@ app.post("/appointments", verifyPatient, (req, res) => {
                                     message || ""
                                 ],
                                 (err) => {
+
                                     if (err) {
                                         console.log(err);
                                         return res.status(500).send("Appointment booking failed");
@@ -699,10 +776,14 @@ app.post("/appointments", verifyPatient, (req, res) => {
     );
 });
 
-// Patient: View Own Appointments
+// ==========================================
+// PATIENT VIEW OWN APPOINTMENTS
+// ==========================================
+
 app.get("/my-appointments", verifyPatient, (req, res) => {
+
     const sql = `
-        SELECT id, patient_name, patient_age, email, phone, service, doctor,
+        SELECT id, patient_name, email, phone, service, doctor,
                appointment_date, appointment_time, status, message
         FROM appointments
         WHERE patient_id = ?
@@ -710,6 +791,7 @@ app.get("/my-appointments", verifyPatient, (req, res) => {
     `;
 
     db.query(sql, [req.patient.id], (err, appointments) => {
+
         if (err) {
             console.log(err);
             return res.status(500).send("Unable to fetch appointments");
@@ -719,8 +801,12 @@ app.get("/my-appointments", verifyPatient, (req, res) => {
     });
 });
 
-// Patient: Cancel Own Pending Appointment
+// ==========================================
+// PATIENT CANCEL OWN PENDING APPOINTMENT
+// ==========================================
+
 app.put("/my-appointments/:id/cancel", verifyPatient, (req, res) => {
+
     const appointmentId = Number(req.params.id);
 
     if (!Number.isInteger(appointmentId) || appointmentId <= 0) {
@@ -735,16 +821,19 @@ app.put("/my-appointments/:id/cancel", verifyPatient, (req, res) => {
          AND status = 'Pending'`,
         [appointmentId, req.patient.id],
         (err, result) => {
+
             if (err) {
                 console.log(err);
                 return res.status(500).send("Unable to cancel appointment");
             }
 
             if (result.affectedRows === 0) {
+
                 db.query(
                     "SELECT id, status FROM appointments WHERE id = ? AND patient_id = ?",
                     [appointmentId, req.patient.id],
                     (findErr, rows) => {
+
                         if (findErr) {
                             console.log(findErr);
                             return res.status(500).send("Unable to check appointment");
@@ -768,8 +857,12 @@ app.put("/my-appointments/:id/cancel", verifyPatient, (req, res) => {
     );
 });
 
-// Admin Login
+// ==========================================
+// ADMIN LOGIN
+// ==========================================
+
 app.post("/admin-login", (req, res) => {
+
     const { email, password } = req.body;
 
     if (!email || !password) {
@@ -778,8 +871,9 @@ app.post("/admin-login", (req, res) => {
 
     db.query(
         "SELECT * FROM admins WHERE email = ?",
-        [email],
+        [email.trim().toLowerCase()],
         async (err, results) => {
+
             if (err) {
                 console.log(err);
                 return res.status(500).send("Server error");
@@ -792,6 +886,7 @@ app.post("/admin-login", (req, res) => {
             const admin = results[0];
 
             try {
+
                 const validPassword = await bcrypt.compare(
                     password,
                     admin.password
@@ -811,7 +906,9 @@ app.post("/admin-login", (req, res) => {
                     message: "Admin login successful",
                     token
                 });
+
             } catch (error) {
+
                 console.log(error);
                 res.status(500).send("Login failed");
             }
@@ -819,11 +916,16 @@ app.post("/admin-login", (req, res) => {
     );
 });
 
-// Admin: View Patients
+// ==========================================
+// ADMIN VIEW PATIENTS
+// ==========================================
+
 app.get("/patients", verifyAdmin, (req, res) => {
+
     db.query(
         "SELECT id, name, email, created_at FROM patients",
         (err, results) => {
+
             if (err) {
                 console.log(err);
                 return res.status(500).send("Unable to fetch patients");
@@ -834,11 +936,16 @@ app.get("/patients", verifyAdmin, (req, res) => {
     );
 });
 
-// Admin: View All Appointments
+// ==========================================
+// ADMIN VIEW ALL APPOINTMENTS
+// ==========================================
+
 app.get("/appointments", verifyAdmin, (req, res) => {
+
     db.query(
         "SELECT * FROM appointments ORDER BY id DESC",
         (err, results) => {
+
             if (err) {
                 console.log(err);
                 return res.status(500).send("Unable to fetch appointments");
@@ -849,8 +956,12 @@ app.get("/appointments", verifyAdmin, (req, res) => {
     );
 });
 
-// Admin: Approve or Reject Pending Appointment
+// ==========================================
+// ADMIN APPROVE / REJECT APPOINTMENT
+// ==========================================
+
 app.put("/appointments/:id/status", verifyAdmin, (req, res) => {
+
     const { status } = req.body;
     const appointmentId = Number(req.params.id);
 
@@ -869,6 +980,7 @@ app.put("/appointments/:id/status", verifyAdmin, (req, res) => {
          AND status = 'Pending'`,
         [status, appointmentId],
         (err, result) => {
+
             if (err) {
                 console.log(err);
                 return res.status(500).send("Unable to update appointment");
@@ -885,9 +997,20 @@ app.put("/appointments/:id/status", verifyAdmin, (req, res) => {
     );
 });
 
-// Start Server
-const PORT = process.env.PORT || 5000;
+// ==========================================
+// START SERVER AFTER DATABASE INITIALIZATION
+// ==========================================
 
-app.listen(PORT, "0.0.0.0", () => {
-    console.log(`SmileCare Server running on port ${PORT}`);
-});
+initializeDatabase()
+    .then(() => {
+
+        app.listen(PORT, "0.0.0.0", () => {
+            console.log(`SmileCare Server running on port ${PORT}`);
+        });
+
+    })
+    .catch((error) => {
+
+        console.error("Database initialization failed:", error);
+        process.exit(1);
+    });
