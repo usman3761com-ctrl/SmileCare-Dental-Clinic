@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", function () {
         (location.hostname === "localhost" ||
          location.hostname === "127.0.0.1")
         ? "http://localhost:5000"
-        : "https://smilecare-dental-clinic-production.up.railway.app";
+        : "https://smilecare-dental-clinic-production-e80a0dd3.up.railway.app";
 
     // ======================================
     // 1. MOBILE NAVIGATION
